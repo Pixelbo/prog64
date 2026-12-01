@@ -11,9 +11,9 @@ pub mod progamme;
 pub mod selector;
 
 pub mod mutation;
-const NB_GENERATIONS: usize = 10;
-const NB_POPULATION: usize = 10;
-
+const NB_GENERATIONS: usize = 100;
+const NB_POPULATION: usize = 100;
+const SEED: u64 = 1;
 
 
 fn main() {
@@ -29,8 +29,7 @@ fn main() {
     let mut mutator = UniformMutation { taux: 0.1 };
 
     //Init the env and the cart
-    let seed = 1;
-    let mut rng = PCGRng::seed(seed);
+    let mut rng = PCGRng::seed(SEED);
     let mut env = CartPole::default();
 
     //Todo: 2 boulces NB_GEN * NB_POP
@@ -70,26 +69,27 @@ fn main() {
             curr_prog.score += total_reward;
 
         }
-        //SELECTION
-        
-        let selected = match selection_method.select(&mut population){
-            Ok(pop_select) => pop_select,
-            Err(error) => panic!("Problem selecting the population: {:?}", error),
-        };
-        //REPOPULATION / MUTATION
-        let nb_pop_after_select = selected.len();
+        if curr_gen < NB_GENERATIONS-1{
+            //SELECTION
+            let selected = match selection_method.select(&mut population){
+                Ok(pop_select) => pop_select,
+                Err(error) => panic!("Problem selecting the population: {:?}", error),
+            };
+            //REPOPULATION / MUTATION
+            let nb_pop_after_select = selected.len();
 
-        //Copy the bests programs
-        for i in 0..nb_pop_after_select{
-            population[i] = selected[i%nb_pop_after_select].clone();
-        }
+            //Copy the bests programs
+            for i in 0..nb_pop_after_select{
+                population[i] = selected[i%nb_pop_after_select].clone();
+            }
 
-        //Mutate the best of the best
-        for i in nb_pop_after_select..NB_POPULATION{            
-            let mut clone = population[i % nb_pop_after_select].clone();
-            mutator.mutate(&mut clone).unwrap();
-            clone.nom.replace_range(clone.nom.len() - 3.., &format!("{:03}", curr_gen + 1));
-            population[i] = clone; 
+            //Mutate the best of the best
+            for i in nb_pop_after_select..NB_POPULATION{            
+                let mut clone = population[i % nb_pop_after_select].clone();
+                mutator.mutate(&mut clone).unwrap();
+                clone.nom.replace_range(clone.nom.len() - 3.., &format!("{:03}", curr_gen + 1));
+                population[i] = clone; 
+            }
         }
     }
 
