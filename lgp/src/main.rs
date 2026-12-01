@@ -1,5 +1,5 @@
 use std::process::exit;
-
+use std::fs;
 use env::{cartpole::CartPole, Environment, pcgrng::PCGRng};
 use ordered_float::OrderedFloat;
 
@@ -96,6 +96,11 @@ fn main() {
     //Sort the population
     population.sort_by_key(|p| OrderedFloat(p.score));
     population.reverse();
+
+    //Save
+    let json = serde_json::to_string_pretty(&population[..]).expect("Erreur de sérialisation JSON");
+    fs::write("derniere_generation.json", json).expect("Impossible d'écrire le fichier");
+
     //Print the 10 bests
     for i in 0..10{
         println!("{}", population[i]);

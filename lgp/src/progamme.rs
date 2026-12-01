@@ -1,5 +1,5 @@
 use std::fmt;
-
+use serde::{Serialize, Deserialize};
 use rand::{RngExt};
 
 use crate::interpretor::{OpCode, Operand::{self, Input, Reg}};
@@ -27,7 +27,7 @@ pub const PROG_NB_LINE: u64 = 64/PROG_LINE_WIDTH;
 //Padding de fin du u64
 pub const PROG_END_PADDING: u64 = 64-PROG_NB_LINE*PROG_LINE_WIDTH;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Programme {
     pub nom: String,
     pub prog64: u64,
