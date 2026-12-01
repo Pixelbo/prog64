@@ -1,5 +1,7 @@
 use std::process::exit;
 use std::fs;
+use rand::rngs::StdRng;
+use rand::{RngExt, SeedableRng};
 use env::{cartpole::CartPole, Environment, pcgrng::PCGRng};
 use ordered_float::OrderedFloat;
 
@@ -18,15 +20,16 @@ const SEED: u64 = 1;
 
 fn main() {
 
+    let mut init_rng = StdRng::seed_from_u64(SEED);
 
     //Init the population
-    let mut population: [Programme; NB_POPULATION] = std::array::from_fn( |i|{
-        Programme::default()
-    });
+    let mut population: [Programme; NB_POPULATION] = std::array::from_fn(|i| {
+            Programme::new_random(&mut init_rng, i)
+        });
 
     //Select the method of selection & mutation
     let mut selection_method = Truncation{portion:0.5};
-    let mut mutator = UniformMutation { taux: 0.1 };
+    let mut mutator = UniformMutation { taux: 0.1, rng : StdRng::seed_from_u64(SEED) };
 
     //Init the env and the cart
     let mut rng = PCGRng::seed(SEED);

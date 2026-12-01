@@ -1,6 +1,7 @@
 use std::fmt;
 use serde::{Serialize, Deserialize};
-use rand::{RngExt};
+use rand::rngs::StdRng;
+use rand::RngExt;
 
 use crate::interpretor::{OpCode, Operand::{self, Input, Reg}};
 
@@ -37,6 +38,14 @@ pub struct Programme {
 impl Programme {
     pub fn init(nom: String, prog: u64) -> Self{
         Programme { nom, prog64: prog, score: 0. }
+    }
+
+    pub fn new_random(rng: &mut StdRng, id: usize) -> Self {
+        Programme {
+            nom: format!("prog_{:03}_000", id),
+            prog64: rng.random_range(0..u64::MAX),
+            score: 0.,
+        }
     }
 
     pub fn get_op(&self, ligne: u64) -> Option<u16>{
@@ -98,7 +107,7 @@ impl fmt::Display for Programme {
                     Some(1) => "R1",
                     Some(2) => "R2",
                     Some(3) => "R3",
-                    Null  => ".."
+                    _  => ".."
             };
 
             let operand_ina = match Operand::from_u16(self.get_in_a(i)) {
@@ -141,7 +150,7 @@ impl fmt::Display for Programme {
                 Some(OpCode::Minus) => "-",
                 Some(OpCode::Mult) => "*",
                 Some(OpCode::Div) => "/",
-                Null => ".."
+                _ => ".."
             };
 
             let _ = write!(f, "{} | {} = {} {} {}\n", i, operand_out, operand_ina, opcode, operand_inb);
