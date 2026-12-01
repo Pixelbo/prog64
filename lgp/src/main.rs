@@ -11,14 +11,14 @@ use crate::{interpretor::Machine, mutation::{Mutator, UniformMutation}, progamme
 pub mod interpretor;
 pub mod progamme;
 pub mod selector;
+pub mod storage;
 
 pub mod mutation;
 const NB_GENERATIONS: usize = 100;
 const NB_POPULATION: usize = 100;
 const SEED: u64 = 1;
 
-
-fn main() {
+fn run_evolution(seed: u64) -> [Programme; NB_POPULATION] {
 
     let mut init_rng = StdRng::seed_from_u64(SEED);
 
@@ -101,12 +101,33 @@ fn main() {
     population.reverse();
 
     //Save
-    let json = serde_json::to_string_pretty(&population[..]).expect("Erreur de sérialisation JSON");
-    fs::write("derniere_generation.json", json).expect("Impossible d'écrire le fichier");
+    storage::sauvegarder_generation(&population[..], "derniere_generation.json").expect("Erreur lors de la sauvegarde");
 
     //Print the 10 bests
     for i in 0..10{
         println!("{}", population[i]);
     }
-    
+    population
+}
+
+fn main() {
+    run_evolution(SEED);
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_determinism() {
+        let pop1 = run_evolution(42);
+        let pop2 = run_evolution(42);
+
+        for (p1, p2) in pop1.iter().zip(pop2.iter()) {
+            assert_eq!(p1.nom, p2.nom);
+            assert_eq!(p1.prog64, p2.prog64);
+            assert_eq!(p1.score, p2.score);
+        }
+    }
 }
