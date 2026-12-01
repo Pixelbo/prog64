@@ -121,8 +121,8 @@ mod tests {
 
     #[test]
     fn test_determinism() {
-        let pop1 = run_evolution(42);
-        let pop2 = run_evolution(42);
+        let pop1 = run_evolution(1);
+        let pop2 = run_evolution(1);
 
         for (p1, p2) in pop1.iter().zip(pop2.iter()) {
             assert_eq!(p1.nom, p2.nom);
