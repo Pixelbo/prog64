@@ -1,5 +1,7 @@
 use std::process::exit;
-
+use std::fs;
+use rand::rngs::StdRng;
+use rand::{RngExt, SeedableRng};
 use env::{cartpole::CartPole, Environment, pcgrng::PCGRng};
 use ordered_float::OrderedFloat;
 
@@ -9,24 +11,25 @@ use crate::{interpretor::Machine, mutation::{Mutator, UniformMutation}, progamme
 pub mod interpretor;
 pub mod progamme;
 pub mod selector;
+pub mod storage;
 
 pub mod mutation;
 const NB_GENERATIONS: usize = 100;
 const NB_POPULATION: usize = 100;
 const SEED: u64 = 1;
 
+fn run_evolution(seed: u64) -> [Programme; NB_POPULATION] {
 
-fn main() {
-
+    let mut init_rng = StdRng::seed_from_u64(SEED);
 
     //Init the population
-    let mut population: [Programme; NB_POPULATION] = std::array::from_fn( |i|{
-        Programme::default()
-    });
+    let mut population: [Programme; NB_POPULATION] = std::array::from_fn(|i| {
+            Programme::new_random(&mut init_rng, i)
+        });
 
     //Select the method of selection & mutation
     let mut selection_method = Truncation{portion:0.5};
-    let mut mutator = UniformMutation { taux: 0.1 };
+    let mut mutator = UniformMutation { taux: 0.1, rng : StdRng::seed_from_u64(SEED) };
 
     //Init the env and the cart
     let mut rng = PCGRng::seed(SEED);
@@ -96,9 +99,35 @@ fn main() {
     //Sort the population
     population.sort_by_key(|p| OrderedFloat(p.score));
     population.reverse();
+
+    //Save
+    storage::sauvegarder_generation(&population[..], "derniere_generation.json").expect("Erreur lors de la sauvegarde");
+
     //Print the 10 bests
     for i in 0..10{
         println!("{}", population[i]);
     }
-    
+    population
+}
+
+fn main() {
+    run_evolution(SEED);
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_determinism() {
+        let pop1 = run_evolution(1);
+        let pop2 = run_evolution(1);
+
+        for (p1, p2) in pop1.iter().zip(pop2.iter()) {
+            assert_eq!(p1.nom, p2.nom);
+            assert_eq!(p1.prog64, p2.prog64);
+            assert_eq!(p1.score, p2.score);
+        }
+    }
 }

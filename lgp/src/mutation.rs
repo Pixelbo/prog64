@@ -1,5 +1,6 @@
 use std::io;
-use rand::RngExt;
+use rand::rngs::StdRng;
+use rand::{RngExt, SeedableRng};
 use crate::progamme::{Programme};
 
 pub trait Mutator {
@@ -8,6 +9,7 @@ pub trait Mutator {
 
 pub struct UniformMutation {
     pub taux: f32,
+    pub rng:  StdRng 
 }
 
 impl Mutator for UniformMutation{
@@ -19,10 +21,9 @@ fn mutate<'a>(&mut self, prog: &'a mut Programme) -> Result<&'a mut Programme, i
             ));
         }
 
-        let mut rng = rand::rng();
 
         for bit in 0..64 {
-            if rng.random_range(0.0..1.0) < self.taux {
+            if self.rng.random_range(0.0..1.0) < self.taux {
                 prog.prog64 ^= 1u64 << bit;            // XOR 
             }
         }
@@ -44,7 +45,7 @@ mod tests {
     fn test_taux_zero_aucune_mutation() {
         let valeur_initiale = 0b101010_110011_001100_u64;
         let mut prog = creer_prog(valeur_initiale);
-        let mut mutator = UniformMutation { taux: 0.0 };
+        let mut mutator = UniformMutation { taux: 0.0 ,rng: StdRng::seed_from_u64(1) };
 
         mutator.mutate(&mut prog).unwrap();
 
@@ -54,7 +55,7 @@ mod tests {
     #[test]
     fn test_taux_un_inverse_tous_les_bits() {
         let mut prog = creer_prog(0);
-        let mut mutator = UniformMutation { taux: 1.0 };
+        let mut mutator = UniformMutation { taux: 1.0,rng: StdRng::seed_from_u64(1) };
 
         mutator.mutate(&mut prog).unwrap();
 
@@ -66,10 +67,10 @@ mod tests {
     fn test_taux_hors_limites_renvoie_erreur() {
         let mut prog = creer_prog(0);
 
-        let mut mutator_trop_grand = UniformMutation { taux: 1.1 };
+        let mut mutator_trop_grand = UniformMutation { taux: 1.1 ,rng: StdRng::seed_from_u64(1) };
         assert!(mutator_trop_grand.mutate(&mut prog).is_err());
 
-        let mut mutator_negatif = UniformMutation { taux: -0.5 };
+        let mut mutator_negatif = UniformMutation { taux: -0.5 ,rng: StdRng::seed_from_u64(1) };
         assert!(mutator_negatif.mutate(&mut prog).is_err());
     }
 
@@ -77,7 +78,7 @@ mod tests {
     fn test_double_mutation_taux_un_revient_a_l_initial() {
         let valeur_initiale = 0x0ABC_DEF1_2345_6789;
         let mut prog = creer_prog(valeur_initiale);
-        let mut mutator = UniformMutation { taux: 1.0 };
+        let mut mutator = UniformMutation { taux: 1.0 ,rng: StdRng::seed_from_u64(1) };
 
         mutator.mutate(&mut prog).unwrap();
         mutator.mutate(&mut prog).unwrap();
@@ -87,7 +88,7 @@ mod tests {
 
     #[test]
     fn test_distribution_statistique_taux_50_pourcent() {
-        let mut mutator = UniformMutation { taux: 0.5 };
+        let mut mutator = UniformMutation { taux: 0.5 ,rng: StdRng::seed_from_u64(1) };
         let nb_essais = 1000;
         let mut total_bits_mutes = 0;
 

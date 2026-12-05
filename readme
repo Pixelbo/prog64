@@ -20,3 +20,10 @@ Selection   (20% des meilleurs)
 Mutation -> (Random 0 -> 1 | 1 -> 0)
 
 OUT OP A B (utilisation notation préfixe (la polonaise) )
+
+
+Pour load les data : 
+```
+let data = fs::read_to_string("derniere_generation.json").unwrap();
+let pop: Vec<Programme> = serde_json::from_str(&data).unwrap();
+```
