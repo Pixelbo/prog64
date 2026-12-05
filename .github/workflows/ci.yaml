@@ -14,11 +14,18 @@ jobs:
     
     steps:
       - uses: actions/checkout@v4
-      
-      - run: rustup update stable && rustup default stable
-    
+      - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      
       - run: cargo build --verbose
-      
       - run: cargo test --verbose
+
+  build_and_run:
+    name: Build and Test
+    runs-on: ubuntu-latest
+    
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --verbose
+      - run: cargo run --verbose

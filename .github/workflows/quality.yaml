@@ -1,0 +1,52 @@
+# .github/workflows/quality.yml
+name: Code Quality and Security
+
+on: [push, pull_request]
+
+env: 
+  CARGO_TERM_COLOR: always
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Check formatting
+        run: cargo fmt -- --check
+
+      - name: Clippy (treat warnings as errors)
+        run: cargo clippy -- -D warnings
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install security tools
+        run: |
+          cargo install cargo-audit
+          cargo install cargo-deny
+
+      - name: Dependency audit
+        run: cargo audit --deny warnings
+
+      - name: License and policy check
+        run: cargo deny check
+
+  verify:
+    runs-on: ubuntu-latest
+    # Scheduled or manually triggered, not on every push
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: miri
+
+      - name: Miri on unsafe modules
+        run: cargo +nightly miri test --package my-unsafe-crate
