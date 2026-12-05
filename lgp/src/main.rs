@@ -1,7 +1,9 @@
+use std::thread;
+
 use env::{Environment, cartpole::CartPole, pcgrng::PCGRng};
 use ordered_float::OrderedFloat;
-use rand::SeedableRng;
 use rand::rngs::StdRng;
+use rand::{SeedableRng, TryRng};
 
 use crate::{
     interpretor::Machine,
@@ -16,9 +18,44 @@ pub mod selector;
 pub mod storage;
 
 pub mod mutation;
-const NB_GENERATIONS: usize = 100;
-const NB_POPULATION: usize = 100;
+const NB_GENERATIONS: usize = 10;
+const NB_POPULATION: usize = 999;
 const SEED: u64 = 1;
+const NB_THREADS: usize = 10;
+const THREAD_PROG_CHUNKS: usize = NB_POPULATION / NB_THREADS;
+
+fn prog_action(curr_prog: &mut Programme, mut rng: &mut PCGRng) {
+    let mut env = CartPole::default();
+    env.reset(&mut rng);
+    let mut total_reward = 0.0;
+
+    //Reset the score of the program between generations
+    curr_prog.score = 0.;
+
+    //Init the machine (that hold the registers) and the program
+    let mut machine = Machine {
+        r: [0., 0., 0., 0.],
+        i: [0., 0., 0., 0.],
+    };
+
+    //The first action is random
+    let mut action: f32 = (rng.next_u32() % 4) as f32;
+    loop {
+        let (curr_state, reward, done) = env.step(action, &mut rng);
+
+        machine.i = curr_state; //Copy the inputs
+        machine.executer_programme(curr_prog);
+
+        action = machine.r[0];
+
+        total_reward += reward;
+        if done {
+            break;
+        }
+    }
+
+    curr_prog.score += total_reward;
+}
 
 fn run_evolution(_seed: u64) -> [Programme; NB_POPULATION] {
     let mut init_rng = StdRng::seed_from_u64(SEED);
@@ -35,67 +72,66 @@ fn run_evolution(_seed: u64) -> [Programme; NB_POPULATION] {
     };
 
     //Init the env and the cart
-    let mut rng = PCGRng::seed(SEED);
-    let mut env = CartPole::default();
+    let mut rng: PCGRng = PCGRng::seed(SEED);
 
     //Todo: 2 boulces NB_GEN * NB_POP
     for curr_gen in 0..NB_GENERATIONS {
         //Evolution is Action -> Selection -> Mutation (repopulation) -> .
+
         //ACTION: One generation loop
-        for curr_prog in &mut population {
-            env.reset(&mut rng);
-            let mut total_reward = 0.0;
 
-            //Reset the score of the program between generations
-            curr_prog.score = 0.;
+        //Divide in chunks the programms and associates for each of them an rng value
 
-            //Init the machine (that hold the registers) and the program
-            let mut machine = Machine {
-                r: [0., 0., 0., 0.],
-                i: [0., 0., 0., 0.],
-            };
+        //get the rand values
+        // population.len().div_ceil(THREAD_PROG_CHUNKS) is for not forgetting the reminder
+        let chunk_rand_state: Vec<u64> = (0..population.len().div_ceil(THREAD_PROG_CHUNKS))
+            .map(|_| rng.try_next_u64().unwrap())
+            .collect();
 
-            //The first action is random
-            let mut action: f32 = (rng.next_u32() % 4) as f32;
-            loop {
-                let (curr_state, reward, done) = env.step(action, &mut rng);
+        //Create scope threads
+        thread::scope(|s| {
+            for (tid, (chunk, initstate)) in population
+                .chunks_mut(THREAD_PROG_CHUNKS) //Divide the population in rand value
+                .zip(chunk_rand_state) //Add the u64 rand state
+                .enumerate()
+            //Add the tid
+            {
+                //Spawn the thread
+                s.spawn(move || {
+                    let mut local_rng = PCGRng::srandom_r(initstate, tid as u64);
 
-                machine.i = curr_state; //Copy the inputs
-                machine.executer_programme(curr_prog);
-
-                action = machine.r[0];
-
-                total_reward += reward;
-                if done {
-                    break;
-                }
+                    for curr_prog in chunk {
+                        prog_action(curr_prog, &mut local_rng);
+                    }
+                });
             }
+        });
 
-            curr_prog.score += total_reward;
+        if curr_gen == NB_GENERATIONS {
+            continue;
         }
-        if curr_gen < NB_GENERATIONS - 1 {
-            //SELECTION
-            let selected = match selection_method.select(&mut population) {
-                Ok(pop_select) => pop_select,
-                Err(error) => panic!("Problem selecting the population: {:?}", error),
-            };
-            //REPOPULATION / MUTATION
-            let nb_pop_after_select = selected.len();
 
-            //Copy the bests programs
-            for i in 0..nb_pop_after_select {
-                population[i] = selected[i % nb_pop_after_select].clone();
-            }
+        //SELECTION
+        let selected = match selection_method.select(&mut population) {
+            Ok(pop_select) => pop_select,
+            Err(error) => panic!("Problem selecting the population: {:?}", error),
+        };
+        //REPOPULATION / MUTATION
+        let nb_pop_after_select = selected.len();
 
-            //Mutate the best of the best
-            for i in nb_pop_after_select..NB_POPULATION {
-                let mut clone = population[i % nb_pop_after_select].clone();
-                mutator.mutate(&mut clone).unwrap();
-                clone
-                    .nom
-                    .replace_range(clone.nom.len() - 3.., &format!("{:03}", curr_gen + 1));
-                population[i] = clone;
-            }
+        //Copy the bests programs
+        for i in 0..nb_pop_after_select {
+            population[i] = selected[i % nb_pop_after_select].clone();
+        }
+
+        //Mutate the best of the best
+        for i in nb_pop_after_select..NB_POPULATION {
+            let mut clone = population[i % nb_pop_after_select].clone();
+            mutator.mutate(&mut clone).unwrap();
+            clone
+                .nom
+                .replace_range(clone.nom.len() - 3.., &format!("{:03}", curr_gen + 1));
+            population[i] = clone;
         }
     }
 
