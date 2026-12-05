@@ -1,6 +1,6 @@
+use crate::progamme::Programme;
 use std::fs;
 use std::io;
-use crate::progamme::Programme;
 
 pub fn sauvegarder_generation(population: &[Programme], chemin: &str) -> io::Result<()> {
     let json = serde_json::to_string_pretty(population)
@@ -10,8 +10,7 @@ pub fn sauvegarder_generation(population: &[Programme], chemin: &str) -> io::Res
 
 pub fn charger_generation(chemin: &str) -> io::Result<Vec<Programme>> {
     let data = fs::read_to_string(chemin)?;
-    serde_json::from_str(&data)
-        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+    serde_json::from_str(&data).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
 }
 
 #[cfg(test)]
@@ -22,8 +21,16 @@ mod tests {
     fn test_sauvegarde_et_chargement() {
         let chemin = "test_save_load_tmp.json";
         let pop_originale = vec![
-            Programme { nom: "prog_001_050".to_string(), prog64: 123456789, score: 420.5 },
-            Programme { nom: "prog_002_050".to_string(), prog64: 987654321, score: 500.0 },
+            Programme {
+                nom: "prog_001_050".to_string(),
+                prog64: 123456789,
+                score: 420.5,
+            },
+            Programme {
+                nom: "prog_002_050".to_string(),
+                prog64: 987654321,
+                score: 500.0,
+            },
         ];
 
         sauvegarder_generation(&pop_originale, chemin).unwrap();

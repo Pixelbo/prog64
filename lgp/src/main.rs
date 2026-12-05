@@ -1,12 +1,14 @@
-use std::process::exit;
-use std::fs;
-use rand::rngs::StdRng;
-use rand::{RngExt, SeedableRng};
-use env::{cartpole::CartPole, Environment, pcgrng::PCGRng};
+use env::{Environment, cartpole::CartPole, pcgrng::PCGRng};
 use ordered_float::OrderedFloat;
+use rand::SeedableRng;
+use rand::rngs::StdRng;
 
-use crate::{interpretor::Machine, mutation::{Mutator, UniformMutation}, progamme::Programme, selector::{Selector, Truncation}};
-
+use crate::{
+    interpretor::Machine,
+    mutation::{Mutator, UniformMutation},
+    progamme::Programme,
+    selector::{Selector, Truncation},
+};
 
 pub mod interpretor;
 pub mod progamme;
@@ -18,33 +20,33 @@ const NB_GENERATIONS: usize = 100;
 const NB_POPULATION: usize = 100;
 const SEED: u64 = 1;
 
-fn run_evolution(seed: u64) -> [Programme; NB_POPULATION] {
-
+fn run_evolution(_seed: u64) -> [Programme; NB_POPULATION] {
     let mut init_rng = StdRng::seed_from_u64(SEED);
 
     //Init the population
-    let mut population: [Programme; NB_POPULATION] = std::array::from_fn(|i| {
-            Programme::new_random(&mut init_rng, i)
-        });
+    let mut population: [Programme; NB_POPULATION] =
+        std::array::from_fn(|i| Programme::new_random(&mut init_rng, i));
 
     //Select the method of selection & mutation
-    let mut selection_method = Truncation{portion:0.5};
-    let mut mutator = UniformMutation { taux: 0.1, rng : StdRng::seed_from_u64(SEED) };
+    let mut selection_method = Truncation { portion: 0.5 };
+    let mut mutator = UniformMutation {
+        taux: 0.1,
+        rng: StdRng::seed_from_u64(SEED),
+    };
 
     //Init the env and the cart
     let mut rng = PCGRng::seed(SEED);
     let mut env = CartPole::default();
 
     //Todo: 2 boulces NB_GEN * NB_POP
-    for curr_gen in 0..NB_GENERATIONS{
+    for curr_gen in 0..NB_GENERATIONS {
         //Evolution is Action -> Selection -> Mutation (repopulation) -> .
         //ACTION: One generation loop
         for curr_prog in &mut population {
-
             env.reset(&mut rng);
             let mut total_reward = 0.0;
 
-            //Reset the score of the program between generations 
+            //Reset the score of the program between generations
             curr_prog.score = 0.;
 
             //Init the machine (that hold the registers) and the program
@@ -61,7 +63,7 @@ fn run_evolution(seed: u64) -> [Programme; NB_POPULATION] {
                 machine.i = curr_state; //Copy the inputs
                 machine.executer_programme(curr_prog);
 
-                action = (machine.r[0]) as f32;
+                action = machine.r[0];
 
                 total_reward += reward;
                 if done {
@@ -70,11 +72,10 @@ fn run_evolution(seed: u64) -> [Programme; NB_POPULATION] {
             }
 
             curr_prog.score += total_reward;
-
         }
-        if curr_gen < NB_GENERATIONS-1{
+        if curr_gen < NB_GENERATIONS - 1 {
             //SELECTION
-            let selected = match selection_method.select(&mut population){
+            let selected = match selection_method.select(&mut population) {
                 Ok(pop_select) => pop_select,
                 Err(error) => panic!("Problem selecting the population: {:?}", error),
             };
@@ -82,16 +83,18 @@ fn run_evolution(seed: u64) -> [Programme; NB_POPULATION] {
             let nb_pop_after_select = selected.len();
 
             //Copy the bests programs
-            for i in 0..nb_pop_after_select{
-                population[i] = selected[i%nb_pop_after_select].clone();
+            for i in 0..nb_pop_after_select {
+                population[i] = selected[i % nb_pop_after_select].clone();
             }
 
             //Mutate the best of the best
-            for i in nb_pop_after_select..NB_POPULATION{            
+            for i in nb_pop_after_select..NB_POPULATION {
                 let mut clone = population[i % nb_pop_after_select].clone();
                 mutator.mutate(&mut clone).unwrap();
-                clone.nom.replace_range(clone.nom.len() - 3.., &format!("{:03}", curr_gen + 1));
-                population[i] = clone; 
+                clone
+                    .nom
+                    .replace_range(clone.nom.len() - 3.., &format!("{:03}", curr_gen + 1));
+                population[i] = clone;
             }
         }
     }
@@ -101,11 +104,12 @@ fn run_evolution(seed: u64) -> [Programme; NB_POPULATION] {
     population.reverse();
 
     //Save
-    storage::sauvegarder_generation(&population[..], "derniere_generation.json").expect("Erreur lors de la sauvegarde");
+    storage::sauvegarder_generation(&population[..], "derniere_generation.json")
+        .expect("Erreur lors de la sauvegarde");
 
     //Print the 10 bests
-    for i in 0..10{
-        println!("{}", population[i]);
+    for item in population.iter().take(10) {
+        println!("{}", item);
     }
     population
 }
@@ -113,7 +117,6 @@ fn run_evolution(seed: u64) -> [Programme; NB_POPULATION] {
 fn main() {
     run_evolution(SEED);
 }
-
 
 #[cfg(test)]
 mod tests {
