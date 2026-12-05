@@ -1,9 +1,7 @@
 use env::{Environment, cartpole::CartPole, pcgrng::PCGRng};
 use ordered_float::OrderedFloat;
+use rand::SeedableRng;
 use rand::rngs::StdRng;
-use rand::{RngExt, SeedableRng};
-use std::fs;
-use std::process::exit;
 
 use crate::{
     interpretor::Machine,
@@ -22,7 +20,7 @@ const NB_GENERATIONS: usize = 100;
 const NB_POPULATION: usize = 100;
 const SEED: u64 = 1;
 
-fn run_evolution(seed: u64) -> [Programme; NB_POPULATION] {
+fn run_evolution(_seed: u64) -> [Programme; NB_POPULATION] {
     let mut init_rng = StdRng::seed_from_u64(SEED);
 
     //Init the population
@@ -65,7 +63,7 @@ fn run_evolution(seed: u64) -> [Programme; NB_POPULATION] {
                 machine.i = curr_state; //Copy the inputs
                 machine.executer_programme(curr_prog);
 
-                action = (machine.r[0]) as f32;
+                action = machine.r[0];
 
                 total_reward += reward;
                 if done {
@@ -110,8 +108,8 @@ fn run_evolution(seed: u64) -> [Programme; NB_POPULATION] {
         .expect("Erreur lors de la sauvegarde");
 
     //Print the 10 bests
-    for i in 0..10 {
-        println!("{}", population[i]);
+    for item in population.iter().take(10) {
+        println!("{}", item);
     }
     population
 }

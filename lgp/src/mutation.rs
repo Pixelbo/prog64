@@ -1,6 +1,6 @@
 use crate::progamme::Programme;
+use rand::RngExt;
 use rand::rngs::StdRng;
-use rand::{RngExt, SeedableRng};
 use std::io;
 
 pub trait Mutator {
@@ -33,6 +33,8 @@ impl Mutator for UniformMutation {
 
 #[cfg(test)]
 mod tests {
+    use rand::SeedableRng;
+
     use super::*;
 
     fn creer_prog(bits: u64) -> Programme {

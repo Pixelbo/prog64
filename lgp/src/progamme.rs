@@ -110,8 +110,8 @@ impl Default for Programme {
 
 impl fmt::Display for Programme {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let _ = write!(f, "------------------------\n");
-        let _ = write!(f, "Name: {} Score: {}\n", self.nom, self.score);
+        let _ = writeln!(f, "------------------------");
+        let _ = writeln!(f, "Name: {} Score: {}", self.nom, self.score);
         //let _ = write!(f, "{:b}\n", self.prog64);
 
         //Print programm lines
@@ -168,14 +168,14 @@ impl fmt::Display for Programme {
                 _ => "..",
             };
 
-            let _ = write!(
+            let _ = writeln!(
                 f,
-                "{} | {} = {} {} {}\n",
+                "{} | {} = {} {} {}",
                 i, operand_out, operand_ina, opcode, operand_inb
             );
         }
 
-        write!(f, "------------------------\n")
+        writeln!(f, "------------------------")
     }
 }
 
@@ -189,14 +189,14 @@ mod tests {
 
     #[test]
     fn getter_tests() {
-        let myProg = creer_prog(0b10_01_101_011_01_10_010_100);
-        assert_eq!(myProg.get_out(0), Some(0b01));
-        assert_eq!(myProg.get_out(1), Some(0b10));
-        assert_eq!(myProg.get_op(0), Some(0b10));
-        assert_eq!(myProg.get_op(1), Some(0b01));
-        assert_eq!(myProg.get_in_a(0), Some(0b010));
-        assert_eq!(myProg.get_in_a(1), Some(0b101));
-        assert_eq!(myProg.get_in_b(0), Some(0b100));
-        assert_eq!(myProg.get_in_b(1), Some(0b011));
+        let my_prog = creer_prog(0b10_01_101_011_01_10_010_100);
+        assert_eq!(my_prog.get_out(0), Some(0b01));
+        assert_eq!(my_prog.get_out(1), Some(0b10));
+        assert_eq!(my_prog.get_op(0), Some(0b10));
+        assert_eq!(my_prog.get_op(1), Some(0b01));
+        assert_eq!(my_prog.get_in_a(0), Some(0b010));
+        assert_eq!(my_prog.get_in_a(1), Some(0b101));
+        assert_eq!(my_prog.get_in_b(0), Some(0b100));
+        assert_eq!(my_prog.get_in_b(1), Some(0b011));
     }
 }
