@@ -107,7 +107,7 @@ fn run_evolution(_seed: u64) -> [Programme; NB_POPULATION] {
             }
         });
 
-        if curr_gen == NB_GENERATIONS-1 {
+        if curr_gen == NB_GENERATIONS - 1 {
             continue;
         }
 
