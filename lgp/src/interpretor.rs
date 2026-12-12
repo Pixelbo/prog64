@@ -9,7 +9,7 @@ use crate::progamme::{PROG_NB_LINE, Programme};
 
 //Nb de bits dans une ligne du programme 2+2+3+3
 
-// Décodage de l'opération
+/* ------------- Décodage de l'opération ------------- */
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub enum OpCode {
     Add = 0,
@@ -30,7 +30,7 @@ impl OpCode {
     }
 }
 
-// Traitement des données
+/*--------------Traitement des données------------*/
 #[derive(Debug, PartialEq, Clone, Copy)]
 pub enum Operand {
     Reg(usize),
@@ -57,8 +57,9 @@ impl Operand {
     }
 }
 
-// Execution des lignes
+/* -----------Execution des lignes---------------*/
 
+//Une machine a 4 registres et 4 entrées
 pub struct Machine {
     pub r: [f32; 4], // Registres
     pub i: [f32; 4], // Entrées
@@ -90,13 +91,14 @@ impl Machine {
         let read_val_a = self.read_val(val_a);
         let read_val_b = self.read_val(val_b);
 
+        //On calcule le resustat de l'opération
         let resultat = match op {
             OpCode::Add => read_val_a + read_val_b,
             OpCode::Minus => read_val_a - read_val_b,
             OpCode::Mult => read_val_a * read_val_b,
             OpCode::Div => {
                 if read_val_b == 0. {
-                    read_val_b //Panic is going to happen way too often, just leave it as such
+                    read_val_b //La division par 0 va arriver trop souvent, il est mieux de faire comme çi
                 //panic!("No division by 0")
                 } else {
                     read_val_a / read_val_b
@@ -104,9 +106,11 @@ impl Machine {
             }
         };
 
+        //On écrit dans le registre de sorti le resultat
         self.r[dest] = resultat;
     }
 
+    //On execute chaque ligne du programme
     pub fn executer_programme(&mut self, prog: &Programme) {
         for ligne in 0..PROG_NB_LINE {
             self.executer_ligne(prog, ligne);
@@ -135,7 +139,7 @@ mod tests {
         // INB = R[2]   -> 110 (1 pour Registre, 10 pour l'index 2)
 
         let prog_64_bits = 0b01_00_000_110_u64;
-        let prog = crate::progamme::Programme::init(String::from("Test_Add"), prog_64_bits);
+        let prog = crate::progamme::Programme::init(String::from("Test_Add"), 0, prog_64_bits);
 
         let mut machine = Machine {
             r: [0., 0., 15., 0.], // R[2] = 15
@@ -156,7 +160,7 @@ mod tests {
         // INB = I[1]   -> 001 (0 pour Input, 01 pour l'index 1)
 
         let prog_64_bits = 0b10_01_100_001_u64;
-        let prog = crate::progamme::Programme::init(String::from("Test_Minus"), prog_64_bits);
+        let prog = crate::progamme::Programme::init(String::from("Test_Minus"), 0, prog_64_bits);
 
         let mut machine = Machine {
             r: [50., 0., 0., 0.], // R[0] = 50
@@ -177,7 +181,7 @@ mod tests {
         // INB = I[2]   -> 010 (0 pour Input, 10 pour l'index 2)
 
         let prog_64_bits = 0b11_10_011_010_u64;
-        let prog = crate::progamme::Programme::init(String::from("Test_Mult"), prog_64_bits);
+        let prog = crate::progamme::Programme::init(String::from("Test_Mult"), 0, prog_64_bits);
 
         let mut machine = Machine {
             r: [0., 0., 0., 0.], // R[3] va recevoir le résultat
@@ -198,7 +202,7 @@ mod tests {
         // INB = R[3]   -> 111 (1 pour Registre, 11 pour l'index 3)
 
         let prog_64_bits = 0b00_11_010_111_u64;
-        let prog = crate::progamme::Programme::init(String::from("Test_Div"), prog_64_bits);
+        let prog = crate::progamme::Programme::init(String::from("Test_Div"), 0, prog_64_bits);
 
         let mut machine = Machine {
             r: [0., 0., 0., 2.],  // R[3] = 2
@@ -234,7 +238,7 @@ mod tests {
         // Assemblage
         let prog_64_bits = (l5 << 50) | (l4 << 40) | (l3 << 30) | (l2 << 20) | (l1 << 10) | l0;
 
-        let prog = crate::progamme::Programme::init(String::from("Test_Complet"), prog_64_bits);
+        let prog = crate::progamme::Programme::init(String::from("Test_Complet"), 0, prog_64_bits);
 
         // Initialisation de la machine
         let mut machine = Machine {

@@ -31,25 +31,33 @@ pub const PROG_NB_LINE: u64 = 64 / PROG_LINE_WIDTH;
 //Padding de fin du u64
 pub const PROG_END_PADDING: u64 = 64 - PROG_NB_LINE * PROG_LINE_WIDTH;
 
+//Le programme contient le nom, son u64 et enfin son score
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Programme {
     pub nom: String,
+    pub id: usize,
+    pub last_gen: usize,
     pub prog64: u64,
     pub score: f32,
 }
 
 impl Programme {
-    pub fn init(nom: String, prog: u64) -> Self {
+    pub fn init(nom: String, id: usize, prog: u64) -> Self {
         Programme {
             nom,
+            id,
+            last_gen: 0,
             prog64: prog,
             score: 0.,
         }
     }
 
     pub fn new_random(rng: &mut StdRng, id: usize) -> Self {
+        let name = petname::petname(1, "-").unwrap();
         Programme {
-            nom: format!("prog_{:03}_000", id),
+            nom: name,
+            id,
+            last_gen: 0,
             prog64: rng.random_range(0..u64::MAX),
             score: 0.,
         }
@@ -96,22 +104,33 @@ impl Programme {
     }
 }
 
+//Pour éviter dans certains cas d'avoir à utiliser la fonction init, on peut utiliser default
+//Attention: ID=0 dans tout les cas
 impl Default for Programme {
     fn default() -> Self {
         let name = petname::petname(1, "-").unwrap() + "_000";
         let mut rng = rand::rng();
         Programme {
             nom: name,
+            id: 0,
+            last_gen: 0,
             prog64: rng.random_range(0..u64::MAX),
             score: 0.,
         }
     }
 }
 
+//Pour avoir un print plus joli, on implemente fmt::display
 impl fmt::Display for Programme {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let _ = writeln!(f, "------------------------");
-        let _ = writeln!(f, "Name: {} Score: {}", self.nom, self.score);
+        let _ = writeln!(f, "ID: {} Name: {}", self.id, self.nom);
+        let _ = writeln!(
+            f,
+            "Modified @ Gen N°: {} Score: {}",
+            self.last_gen, self.score
+        );
+
         //let _ = write!(f, "{:b}\n", self.prog64);
 
         //Print programm lines
@@ -184,7 +203,7 @@ mod tests {
     use super::*;
 
     fn creer_prog(bits: u64) -> Programme {
-        Programme::init(String::from("Test_Programme"), bits)
+        Programme::init(String::from("Test_Programme"), 0, bits)
     }
 
     #[test]

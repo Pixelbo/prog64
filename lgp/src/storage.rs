@@ -23,11 +23,15 @@ mod tests {
         let pop_originale = vec![
             Programme {
                 nom: "prog_001_050".to_string(),
+                id: 1,
+                last_gen: 0,
                 prog64: 123456789,
                 score: 420.5,
             },
             Programme {
                 nom: "prog_002_050".to_string(),
+                id: 2,
+                last_gen: 0,
                 prog64: 987654321,
                 score: 500.0,
             },

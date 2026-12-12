@@ -1,4 +1,5 @@
 use std::thread;
+use std::time::SystemTime;
 
 use env::{Environment, cartpole::CartPole, pcgrng::PCGRng};
 use ordered_float::OrderedFloat;
@@ -13,14 +14,18 @@ use crate::{
 };
 
 pub mod interpretor;
+pub mod mutation;
 pub mod progamme;
 pub mod selector;
 pub mod storage;
 
-pub mod mutation;
+//Nombre de générations
 const NB_GENERATIONS: usize = 10;
-const NB_POPULATION: usize = 999;
-const SEED: u64 = 1;
+//Nombre de la population
+const NB_POPULATION: usize = 10;
+//SEED utilisé pour le RNG, seed=0 => on prends le system::now comme base
+const SEED: u64 = 0;
+//Le nombre de threads ainsi que le traitement par chunks du multi-threading
 const NB_THREADS: usize = 10;
 const THREAD_PROG_CHUNKS: usize = NB_POPULATION / NB_THREADS;
 
@@ -57,8 +62,8 @@ fn prog_action(curr_prog: &mut Programme, mut rng: &mut PCGRng) {
     curr_prog.score += total_reward;
 }
 
-fn run_evolution(_seed: u64) -> [Programme; NB_POPULATION] {
-    let mut init_rng = StdRng::seed_from_u64(SEED);
+fn run_evolution(seed: u64) -> [Programme; NB_POPULATION] {
+    let mut init_rng = StdRng::seed_from_u64(seed);
 
     //Init the population
     let mut population: [Programme; NB_POPULATION] =
@@ -128,9 +133,7 @@ fn run_evolution(_seed: u64) -> [Programme; NB_POPULATION] {
         for i in nb_pop_after_select..NB_POPULATION {
             let mut clone = population[i % nb_pop_after_select].clone();
             mutator.mutate(&mut clone).unwrap();
-            clone
-                .nom
-                .replace_range(clone.nom.len() - 3.., &format!("{:03}", curr_gen + 1));
+            clone.last_gen = curr_gen;
             population[i] = clone;
         }
     }
@@ -151,7 +154,23 @@ fn run_evolution(_seed: u64) -> [Programme; NB_POPULATION] {
 }
 
 fn main() {
-    run_evolution(SEED);
+    if SEED != 0 {
+        run_evolution(SEED);
+        return;
+    }
+
+    //SEED == 0, lets take UNIX epoch as seed
+    let now = SystemTime::now();
+
+    match now.duration_since(SystemTime::UNIX_EPOCH) {
+        Ok(elapsed) => {
+            run_evolution(elapsed.as_secs());
+        }
+        Err(e) => {
+            // the system clock went backwards!
+            println!("Great Scott! {e:?}");
+        }
+    }
 }
 
 #[cfg(test)]
@@ -164,7 +183,7 @@ mod tests {
         let pop2 = run_evolution(1);
 
         for (p1, p2) in pop1.iter().zip(pop2.iter()) {
-            assert_eq!(p1.nom, p2.nom);
+            //assert_eq!(p1.nom, p2.nom); //The name is NOT Deterministic
             assert_eq!(p1.prog64, p2.prog64);
             assert_eq!(p1.score, p2.score);
         }

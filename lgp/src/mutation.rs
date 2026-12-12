@@ -2,17 +2,20 @@ use crate::progamme::Programme;
 use rand::RngExt;
 use rand::rngs::StdRng;
 use std::io;
-
+/*--------- Mutation ----------*/
 pub trait Mutator {
     fn mutate<'a>(&mut self, prog: &'a mut Programme) -> Result<&'a mut Programme, io::Error>;
 }
 
+/*--------- UniformMutation ----------*/
 pub struct UniformMutation {
     pub taux: f32,
     pub rng: StdRng,
 }
 
 impl Mutator for UniformMutation {
+    // On prends ici en entrée un programme après selection (qui est donc le meilleur)
+    // et on mut, ici suivant un rng uniforme
     fn mutate<'a>(&mut self, prog: &'a mut Programme) -> Result<&'a mut Programme, io::Error> {
         if self.taux < 0.0 || self.taux > 1.0 {
             return Err(io::Error::new(
@@ -21,6 +24,7 @@ impl Mutator for UniformMutation {
             ));
         }
 
+        //On applique la mutation pour chaque bits
         for bit in 0..64 {
             if self.rng.random_range(0.0..1.0) < self.taux {
                 prog.prog64 ^= 1u64 << bit; // XOR 
@@ -38,7 +42,7 @@ mod tests {
     use super::*;
 
     fn creer_prog(bits: u64) -> Programme {
-        Programme::init(String::from("Test_Mutation"), bits)
+        Programme::init(String::from("Test_Mutation"), 0, bits)
     }
 
     #[test]

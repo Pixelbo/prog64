@@ -44,8 +44,10 @@ mod tests {
         use rand::RngExt;
         //Init the population
         let mut rng = rand::rng();
-        let mut population: [Programme; 100] = std::array::from_fn(|_i| Programme {
+        let mut population: [Programme; 100] = std::array::from_fn(|i| Programme {
             nom: petname::petname(1, "-").unwrap(),
+            id: i,
+            last_gen: 0,
             prog64: 0,
             score: rng.random_range(0.0..100.0),
         });
@@ -68,8 +70,10 @@ mod tests {
         use rand::RngExt;
         //Init the population
         let mut rng = rand::rng();
-        let mut population: [Programme; 100] = std::array::from_fn(|_i| Programme {
+        let mut population: [Programme; 100] = std::array::from_fn(|i| Programme {
             nom: petname::petname(1, "-").unwrap(),
+            id: i,
+            last_gen: 0,
             prog64: 0,
             score: rng.random_range(0.0..100.0),
         });
