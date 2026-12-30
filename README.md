@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./crablang.png" alt="CrabLang" width="250">
+</p>
+
 # All you need is 64 bits
 
 A software quality project implementing Linear Genetic Programming (LGP) in Rust on the CartPole environment.
