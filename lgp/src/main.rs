@@ -6,18 +6,13 @@ use ordered_float::OrderedFloat;
 use rand::rngs::StdRng;
 use rand::{SeedableRng, TryRng};
 
-use crate::{
+use prog64::{
     interpretor::Machine,
     mutation::{Mutator, UniformMutation},
     progamme::Programme,
     selector::{Selector, Truncation},
+    storage,
 };
-
-pub mod interpretor;
-pub mod mutation;
-pub mod progamme;
-pub mod selector;
-pub mod storage;
 
 //Nombre de générations
 const NB_GENERATIONS: usize = 10;
@@ -73,11 +68,11 @@ fn run_evolution(seed: u64) -> [Programme; NB_POPULATION] {
     let mut selection_method = Truncation { portion: 0.5 };
     let mut mutator = UniformMutation {
         taux: 0.1,
-        rng: StdRng::seed_from_u64(SEED),
+        rng: StdRng::seed_from_u64(seed),
     };
 
     //Init the env and the cart
-    let mut rng: PCGRng = PCGRng::seed(SEED);
+    let mut rng: PCGRng = PCGRng::seed(seed);
 
     //Todo: 2 boulces NB_GEN * NB_POP
     for curr_gen in 0..NB_GENERATIONS {
